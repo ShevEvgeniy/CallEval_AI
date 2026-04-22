@@ -17,6 +17,9 @@ htmlcov/
 data/raw/
 data/uploads/
 data/private/
+data/manual_*_check/
+data/vosk-model*/
+data/*.zip
 *.wav
 *.mp3
 *.m4a

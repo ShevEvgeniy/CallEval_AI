@@ -1,5 +1,28 @@
 """CallEval AI package."""
 
+from .audio_ingestion import (
+    AudioInputError,
+    AudioInputMetadata,
+    AudioTranscriber,
+    SUPPORTED_AUDIO_EXTENSIONS,
+    StubAudioTranscriber,
+    transcribe_audio,
+    validate_audio_input,
+)
+from .transcription import (
+    DEFAULT_SIDECAR_SUFFIX,
+    DEFAULT_TRANSCRIPTION_PROVIDER,
+    SidecarTranscriptTranscriber,
+    SUPPORTED_TRANSCRIPTION_PROVIDERS,
+    TranscriptionProvider,
+    TranscriptionResult,
+    VOSK_MODEL_PATH_ENV_VAR,
+    VOSK_TRANSCRIPTION_PROVIDER,
+    VoskTranscriptTranscriber,
+    create_transcription_provider,
+    transcribe_metadata,
+    transcribe_path,
+)
 from .domain import (
     CallEvaluationResult,
     CriterionResult,
@@ -14,6 +37,9 @@ from .domain import (
     Transcript,
     TranscriptTurn,
 )
+from .anonymization import anonymize_text, anonymize_transcript
+from .api import app as api_app, create_app, evaluate_audio_payload, evaluate_text_payload
+from .ui import app as ui_app, create_ui_app, run_dev_server
 from .evaluator import evaluate_transcript, evaluate_with_rubric
 from .rubric import (
     CriterionGuidance,
@@ -31,11 +57,16 @@ from .reporting import (
 )
 
 __all__ = [
+    "AudioInputError",
+    "AudioInputMetadata",
+    "AudioTranscriber",
     "CallEvaluationResult",
     "CriterionResult",
     "CriterionStatus",
     "CriterionGuidance",
     "DEFAULT_EVALUATION_RUBRIC",
+    "DEFAULT_SIDECAR_SUFFIX",
+    "DEFAULT_TRANSCRIPTION_PROVIDER",
     "EvaluationCriterion",
     "EvaluationRubric",
     "Evidence",
@@ -45,16 +76,39 @@ __all__ = [
     "ReportSummary",
     "RubricCriterion",
     "SpeakerRole",
+    "SidecarTranscriptTranscriber",
+    "SUPPORTED_TRANSCRIPTION_PROVIDERS",
+    "SUPPORTED_AUDIO_EXTENSIONS",
+    "StubAudioTranscriber",
     "Transcript",
     "TranscriptTurn",
+    "TranscriptionProvider",
+    "TranscriptionResult",
+    "VOSK_MODEL_PATH_ENV_VAR",
+    "VOSK_TRANSCRIPTION_PROVIDER",
+    "VoskTranscriptTranscriber",
     "build_report_summary",
+    "create_transcription_provider",
+    "create_app",
+    "create_ui_app",
     "derive_overall_status",
+    "anonymize_text",
+    "anonymize_transcript",
+    "api_app",
     "evaluate_transcript",
+    "evaluate_audio_payload",
+    "evaluate_text_payload",
     "evaluate_with_rubric",
     "evaluate_and_render_report",
     "get_criterion_by_id",
     "get_default_rubric",
     "render_manager_report",
+    "run_dev_server",
+    "transcribe_audio",
+    "transcribe_metadata",
+    "transcribe_path",
+    "validate_audio_input",
+    "ui_app",
 ]
 
 __version__ = "0.1.0"

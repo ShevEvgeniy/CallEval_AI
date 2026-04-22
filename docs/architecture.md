@@ -116,3 +116,52 @@ Current MVP report behavior:
 - converts `CallEvaluationResult` into `ReportSummary`;
 - renders a manager-facing Markdown report with overview, strengths, weaknesses, next actions, and criterion breakdown;
 - stays text-based and deterministic, with no UI/export/backend dependencies.
+
+The first API boundary now lives in `src/calleval_ai/api.py`.
+
+Current MVP API behavior:
+
+- exposes `GET /health` and `POST /evaluate-text` through a minimal WSGI app;
+- also exposes `POST /evaluate-audio` for local audio-file submission in the MVP;
+- accepts JSON with `call_id`, `language`, and transcript text in `Speaker: text` line format;
+- accepts JSON with `audio_path`, `language`, and optional `call_id` for the local audio path flow;
+- validates the MVP language boundary explicitly and supports Russian only (`ru`);
+- reuses the accepted audio ingestion and sidecar transcription layers before entering anonymization, evaluation, and reporting;
+- runs the existing pipeline end to end: transcript parsing, anonymization, evaluation, summary generation, and manager report rendering;
+- returns structured JSON for anonymized content, detected entities, evaluation output, report summary, and rendered Markdown report;
+- remains local and dependency-light, with no database, auth, queueing, storage service, or external model calls.
+
+The first local operator UI now lives in `src/calleval_ai/ui.py`.
+
+Current MVP UI behavior:
+
+- exposes a standard-library WSGI HTML form for local use;
+- serves the usable submission screen at `GET /`;
+- posts transcript text to `/evaluate-text` and local audio paths to `/evaluate-audio`;
+- reuses the accepted API payload functions rather than duplicating anonymization, transcription, evaluation, or reporting logic;
+- supports sidecar and Vosk provider selection for audio, plus an optional Vosk model path field;
+- displays API errors, anonymized transcript text, detected entity metadata, score/status summary, and the rendered manager report;
+- remains local and dependency-light, with no frontend build system, upload storage, auth, database, or deployment layer.
+
+The first audio-ingestion boundary now lives in `src/calleval_ai/audio_ingestion.py`.
+
+Current MVP audio behavior:
+
+- validates a local audio file path before any transcription step;
+- supports a narrow set of common audio extensions and Russian only (`ru`) to match the current evaluator boundary;
+- exposes a small `AudioTranscriber` contract so a later real ASR adapter can plug in cleanly;
+- includes a deterministic `StubAudioTranscriber` for tests and local integration without external ASR dependencies;
+- returns the existing domain `Transcript` model so downstream anonymization, evaluation, and reporting stay unchanged.
+
+The first concrete transcription layer now lives in `src/calleval_ai/transcription.py`.
+
+Current MVP transcription behavior:
+
+- reuses `validate_audio_input(...)` and `AudioInputMetadata` from the accepted ingestion boundary;
+- introduces a concrete `TranscriptionProvider` contract with `TranscriptionResult` so providers can report both transcript turns and their source artifact;
+- includes `SidecarTranscriptTranscriber`, a deterministic local adapter that reads UTF-8 `*.transcript.txt` sidecars next to audio files;
+- also includes `VoskTranscriptTranscriber`, an optional offline real-ASR adapter that decodes local audio through `ffmpeg` and runs recognition through a local Vosk model;
+- normalizes Vosk chunk output into cleaner `unknown` turns, removes obvious ASR garbage markers, trims repeated chunk overlap, and preserves timing/confidence metadata when Vosk exposes word-level results;
+- keeps the Vosk readability tuning explicit through narrow settings such as chunk size, pause-based segmentation, and max words per generated turn;
+- supports narrow provider selection so the API and local checks can choose deterministic sidecar transcription or real Vosk transcription without changing downstream anonymization, evaluation, or reporting code;
+- exposes `transcribe_path(...)` and `transcribe_metadata(...)` so validated audio can feed the existing `Transcript` pipeline without changing downstream anonymization, evaluation, or reporting code.

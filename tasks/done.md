@@ -20,3 +20,28 @@
 - Accepted `node/report-fixtures`.
 - Added reusable synthetic Russian report fixtures and golden Markdown outputs for strong, weak, and critical manager-report scenarios.
 - Added fixture-based report tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/anonymization`.
+- Added a deterministic Russian anonymization layer for transcript text and transcript turns with structured `PiiEntity` outputs.
+- Added anonymization tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/api`.
+- Added a minimal API boundary for the accepted text-first pipeline with health and transcript-evaluation endpoints.
+- Added API tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/audio-ingestion`.
+- Added a minimal audio-ingestion boundary and transcript-production contract for future ASR integration.
+- Added audio-ingestion tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/transcription` with a Master integration fix.
+- Added a concrete deterministic transcription layer based on sidecar transcript files and integrated it with the existing `Transcript` pipeline.
+- Corrected `tests/test_transcription.py` in the Master branch to use normal UTF-8 Russian text and confirmed `.venv\Scripts\python.exe -m pytest tests\test_transcription.py` passes.
+- Accepted `node/api-audio-submission` with a Master integration fix.
+- Added a minimal audio evaluation API path that reuses the accepted audio ingestion and sidecar transcription flow through `POST /evaluate-audio`.
+- Corrected Russian speaker aliases and API tests in the Master branch to use normal UTF-8 Cyrillic text and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py` passes.
+- Accepted `node/real-asr-transcription` with a Master integration fix.
+- Added a real offline ASR path through Vosk while preserving the accepted sidecar transcription fallback and the existing `Transcript` pipeline boundary.
+- Corrected Cyrillic regressions in `api.py`, `tests/test_api.py`, and `tests/test_transcription.py` in the Master branch and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py tests\test_transcription.py` passes.
+- Accepted `node/asr-quality-improvement` with a Master integration fix.
+- Added deterministic Vosk ASR cleanup, word timing/confidence extraction, overlap trimming, and simple turn segmentation while preserving the accepted transcription boundary.
+- Corrected Cyrillic regressions in API and transcription tests in the Master branch and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py tests\test_transcription.py` passes with `27 passed`.
+- Accepted `node/ui-transcript-audio-submission` with a Master integration fix.
+- Added a local dependency-light WSGI UI for transcript text and local audio-path submission.
+- The UI reuses the accepted API pipeline, supports sidecar/Vosk provider selection, and displays anonymized transcript, detected entities, score summary, and manager report.
+- Corrected Russian speaker aliases in `api.py` and confirmed UI/API/transcription tests pass with `.venv\Scripts\python.exe -m pytest tests\test_ui.py tests\test_api.py tests\test_transcription.py` (`31 passed`).
