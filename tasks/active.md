@@ -14,17 +14,17 @@ Status: active
 
 Goal: use Giper2 as the reference project for CallEval AI, but rebuild the core with stricter architecture and a text-first MVP.
 
-Next recommended Node: `node/e2e-manual-validation`.
+Next recommended Node: `node/dev-packaging`.
 
-## Node Task: e2e-manual-validation
+## Node Task: dev-packaging
 
-Status: ready to delegate
+Status: planned
 
 Prompt file:
-- `C:\CallEval_AI\tasks\node_e2e_manual_validation.md`
+- not prepared yet
 
 Chat name:
-- `Node - E2E Manual Validation`
+- `Node - Dev Packaging`
 
 Branch:
-- `codex/node-e2e-manual-validation`
+- `codex/node-dev-packaging`

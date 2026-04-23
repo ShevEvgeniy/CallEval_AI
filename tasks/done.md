@@ -45,3 +45,15 @@
 - Added a local dependency-light WSGI UI for transcript text and local audio-path submission.
 - The UI reuses the accepted API pipeline, supports sidecar/Vosk provider selection, and displays anonymized transcript, detected entities, score summary, and manager report.
 - Corrected Russian speaker aliases in `api.py` and confirmed UI/API/transcription tests pass with `.venv\Scripts\python.exe -m pytest tests\test_ui.py tests\test_api.py tests\test_transcription.py` (`31 passed`).
+- Accepted `node/e2e-manual-validation` with a Master integration fix.
+- Added a repeatable E2E manual validation runbook for local UI, direct API, sidecar `/evaluate-audio`, and real Vosk `/evaluate-audio`.
+- Added `.gitignore` protections for local manual validation artifacts, Vosk model folders, and local zip downloads.
+- Confirmed the full suite passes with `.venv\Scripts\python.exe -m pytest tests` (`81 passed` at acceptance time).
+- Accepted `node/asr-quality-sample-set`.
+- Added deterministic ASR quality helpers for Russian transcript normalization, character error rate, word error rate, and manifest metadata validation.
+- Added duplicate `sample_id` rejection for ASR quality sample manifests.
+- Added ASR quality tests using synthetic Russian text only and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `90 passed`.
+- Accepted `node/asr-quality-report-cli`.
+- Added a deterministic ASR quality report CLI and structured report helper for approved manifest-based text samples.
+- Added a committed synthetic Russian text sample set with expected and recognized transcripts, without audio/model/private data.
+- Added ASR quality report tests and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `99 passed`.

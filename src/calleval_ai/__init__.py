@@ -38,6 +38,15 @@ from .domain import (
     TranscriptTurn,
 )
 from .anonymization import anonymize_text, anonymize_transcript
+from .asr_quality import (
+    AsrQualityMetrics,
+    AsrQualitySampleMetadata,
+    character_error_rate,
+    compare_transcripts,
+    load_sample_metadata,
+    normalize_transcript_text,
+    word_error_rate,
+)
 from .api import app as api_app, create_app, evaluate_audio_payload, evaluate_text_payload
 from .ui import app as ui_app, create_ui_app, run_dev_server
 from .evaluator import evaluate_transcript, evaluate_with_rubric
@@ -60,6 +69,8 @@ __all__ = [
     "AudioInputError",
     "AudioInputMetadata",
     "AudioTranscriber",
+    "AsrQualityMetrics",
+    "AsrQualitySampleMetadata",
     "CallEvaluationResult",
     "CriterionResult",
     "CriterionStatus",
@@ -88,6 +99,8 @@ __all__ = [
     "VOSK_TRANSCRIPTION_PROVIDER",
     "VoskTranscriptTranscriber",
     "build_report_summary",
+    "character_error_rate",
+    "compare_transcripts",
     "create_transcription_provider",
     "create_app",
     "create_ui_app",
@@ -102,12 +115,15 @@ __all__ = [
     "evaluate_and_render_report",
     "get_criterion_by_id",
     "get_default_rubric",
+    "load_sample_metadata",
+    "normalize_transcript_text",
     "render_manager_report",
     "run_dev_server",
     "transcribe_audio",
     "transcribe_metadata",
     "transcribe_path",
     "validate_audio_input",
+    "word_error_rate",
     "ui_app",
 ]
 
