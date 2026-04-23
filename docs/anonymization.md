@@ -61,3 +61,33 @@ Non-goals for this MVP:
 
 - free-form NER;
 - aggressive masking that removes business meaning from the transcript.
+
+## Comparison workflow
+
+Use the approved text-only comparison set in
+`data/anonymization_eval_samples/` to review masking quality side by side.
+
+Deterministic-only run:
+
+```powershell
+$env:PYTHONPATH = "src"
+$env:PYTHONIOENCODING = "utf-8"
+.venv\Scripts\python.exe -m calleval_ai.anonymization_eval --manifest data\anonymization_eval_samples\manifest.json
+```
+
+Local OPF comparison run:
+
+```powershell
+$env:PYTHONPATH = "src"
+$env:PYTHONIOENCODING = "utf-8"
+$env:CALLEVAL_OPF_DEVICE = "cpu"
+$env:OPF_CHECKPOINT = "C:\Users\shive\.opf\privacy_filter\original"
+.venv\Scripts\python.exe -m calleval_ai.anonymization_eval --manifest data\anonymization_eval_samples\manifest.json --include-opf
+```
+
+Manual review points:
+
+- whether OPF masks wider spans than the deterministic backend;
+- whether names are masked only when the phrase is clearly personal data;
+- whether address masking stays tight to the address instead of removing business context;
+- whether phone, email, and order identifiers are masked consistently by both backends.

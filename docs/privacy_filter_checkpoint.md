@@ -30,6 +30,8 @@ Current experiment status:
 
 - OpenAI Privacy Filter is integrated as an optional backend in
   `src/calleval_ai/anonymization.py`.
+- A repeatable side-by-side evaluation command exists in
+  `src/calleval_ai/anonymization_eval.py` for approved text-only samples.
 - The local checkpoint has been downloaded and a basic CPU redaction smoke test
   has passed.
 - The model may mask wider spans than the deterministic backend, so quality

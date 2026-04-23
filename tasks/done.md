@@ -61,3 +61,7 @@
 - Added an optional OPF anonymization backend behind explicit backend selection and environment variables while keeping deterministic anonymization as the default.
 - Added fake OPF tests, checkpoint documentation, and local clone/model protection in `.gitignore`.
 - Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `101 passed`.
+- Accepted `node/opf-quality-evaluation`.
+- Added a committed synthetic text-only anonymization evaluation sample set and a deterministic comparison/report path for deterministic vs optional OPF output review.
+- Added anonymization evaluation tests and documented deterministic-only and local OPF comparison commands.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.
