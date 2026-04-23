@@ -14,9 +14,9 @@ Status: active
 
 Goal: use Giper2 as the reference project for CallEval AI, but rebuild the core with stricter architecture and a text-first MVP.
 
-Next recommended Node: `node/dev-packaging`.
+Next recommended Node: `node/opf-quality-evaluation`.
 
-## Node Task: dev-packaging
+## Node Task: opf-quality-evaluation
 
 Status: planned
 
@@ -24,7 +24,7 @@ Prompt file:
 - not prepared yet
 
 Chat name:
-- `Node - Dev Packaging`
+- `Node - OPF Quality Evaluation`
 
 Branch:
-- `codex/node-dev-packaging`
+- `codex/node-opf-quality-evaluation`

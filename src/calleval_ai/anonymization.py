@@ -1,17 +1,43 @@
-"""Deterministic anonymization helpers for the Russian text-first MVP."""
+"""Anonymization helpers for the Russian text-first MVP."""
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any
 
 from .domain import PiiEntity, PiiEntityType, Transcript, TranscriptTurn
+
+ANONYMIZATION_BACKEND_ENV_VAR = "CALLEVAL_ANONYMIZATION_BACKEND"
+OPF_CHECKPOINT_ENV_VAR = "OPF_CHECKPOINT"
+OPF_DEVICE_ENV_VAR = "CALLEVAL_OPF_DEVICE"
+DETERMINISTIC_ANONYMIZATION_BACKEND = "deterministic"
+OPF_ANONYMIZATION_BACKEND = "opf"
+SUPPORTED_ANONYMIZATION_BACKENDS = (
+    DETERMINISTIC_ANONYMIZATION_BACKEND,
+    OPF_ANONYMIZATION_BACKEND,
+)
 
 _PHONE_PLACEHOLDER = "[PHONE]"
 _EMAIL_PLACEHOLDER = "[EMAIL]"
 _ADDRESS_PLACEHOLDER = "[ADDRESS]"
 _ORDER_NUMBER_PLACEHOLDER = "[ORDER_NUMBER]"
 _NAME_PLACEHOLDER = "[NAME]"
+_OTHER_PLACEHOLDER = "[PII]"
+
+_OPF_LABEL_MAP = {
+    "account_number": (PiiEntityType.ORDER_NUMBER, _ORDER_NUMBER_PLACEHOLDER),
+    "private_address": (PiiEntityType.ADDRESS, _ADDRESS_PLACEHOLDER),
+    "private_email": (PiiEntityType.EMAIL, _EMAIL_PLACEHOLDER),
+    "private_person": (PiiEntityType.NAME, _NAME_PLACEHOLDER),
+    "private_phone": (PiiEntityType.PHONE, _PHONE_PLACEHOLDER),
+    "private_url": (PiiEntityType.OTHER, _OTHER_PLACEHOLDER),
+    "private_date": (PiiEntityType.OTHER, _OTHER_PLACEHOLDER),
+    "secret": (PiiEntityType.OTHER, _OTHER_PLACEHOLDER),
+    "redacted": (PiiEntityType.OTHER, _OTHER_PLACEHOLDER),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,7 +47,7 @@ class _Candidate:
     entity_type: PiiEntityType
     placeholder: str
     raw_value: str
-    confidence: float
+    confidence: float | None
 
 
 _EMAIL_RE = re.compile(
@@ -66,12 +92,24 @@ _NAME_PATTERNS = (
 )
 
 
-def anonymize_text(text: str) -> tuple[str, tuple[PiiEntity, ...]]:
-    """Mask a conservative set of Russian PII entities in free text."""
+def anonymize_text(
+    text: str,
+    *,
+    backend: str | None = None,
+) -> tuple[str, tuple[PiiEntity, ...]]:
+    """Mask PII entities in free text."""
 
     if not isinstance(text, str):
         raise TypeError("text must be a string.")
 
+    selected_backend = _resolve_backend(backend)
+    if selected_backend == OPF_ANONYMIZATION_BACKEND:
+        return _anonymize_text_with_opf(text)
+
+    return _anonymize_text_deterministic(text)
+
+
+def _anonymize_text_deterministic(text: str) -> tuple[str, tuple[PiiEntity, ...]]:
     candidates = _collect_candidates(text)
     entities = tuple(
         PiiEntity(
@@ -88,17 +126,22 @@ def anonymize_text(text: str) -> tuple[str, tuple[PiiEntity, ...]]:
     return anonymized, entities
 
 
-def anonymize_transcript(transcript: Transcript) -> tuple[Transcript, tuple[PiiEntity, ...]]:
+def anonymize_transcript(
+    transcript: Transcript,
+    *,
+    backend: str | None = None,
+) -> tuple[Transcript, tuple[PiiEntity, ...]]:
     """Mask PII inside transcript turns while preserving transcript structure."""
 
     if not isinstance(transcript, Transcript):
         raise TypeError("transcript must be a Transcript instance.")
 
+    selected_backend = _resolve_backend(backend)
     anonymized_turns: list[TranscriptTurn] = []
     entities: list[PiiEntity] = []
 
     for turn in transcript.turns:
-        anonymized_text, turn_entities = anonymize_text(turn.text)
+        anonymized_text, turn_entities = anonymize_text(turn.text, backend=selected_backend)
         anonymized_turns.append(
             TranscriptTurn(
                 speaker=turn.speaker,
@@ -242,4 +285,109 @@ def _looks_like_identifier(value: str) -> bool:
     return has_digit and (has_letter or has_separator)
 
 
-__all__ = ["anonymize_text", "anonymize_transcript"]
+def _resolve_backend(backend: str | None) -> str:
+    selected_backend = (
+        backend if backend is not None else os.environ.get(ANONYMIZATION_BACKEND_ENV_VAR)
+    )
+    selected_backend = (
+        DETERMINISTIC_ANONYMIZATION_BACKEND
+        if selected_backend is None or not selected_backend.strip()
+        else selected_backend.strip().lower()
+    )
+    if selected_backend not in SUPPORTED_ANONYMIZATION_BACKENDS:
+        raise ValueError(
+            "Unsupported anonymization backend: "
+            f"{selected_backend!r}. Supported backends: "
+            + ", ".join(SUPPORTED_ANONYMIZATION_BACKENDS)
+            + "."
+        )
+    return selected_backend
+
+
+def _anonymize_text_with_opf(text: str) -> tuple[str, tuple[PiiEntity, ...]]:
+    redactor = _get_opf_redactor(
+        checkpoint=os.environ.get(OPF_CHECKPOINT_ENV_VAR),
+        device=os.environ.get(OPF_DEVICE_ENV_VAR, "cpu"),
+    )
+    result = redactor.redact(text)
+    spans = tuple(getattr(result, "detected_spans", ()))
+    candidates = tuple(_candidate_from_opf_span(span) for span in spans)
+    candidates = tuple(candidate for candidate in candidates if candidate is not None)
+    candidates = _deduplicate_candidates(candidates)
+
+    anonymized = _apply_candidates(text, candidates)
+    entities = tuple(
+        PiiEntity(
+            entity_type=item.entity_type,
+            placeholder=item.placeholder,
+            raw_value=item.raw_value,
+            start_offset=item.start,
+            end_offset=item.end,
+            confidence=item.confidence,
+        )
+        for item in candidates
+    )
+    return anonymized, entities
+
+
+def _candidate_from_opf_span(span: Any) -> _Candidate | None:
+    label = str(getattr(span, "label", "")).strip()
+    entity_type, placeholder = _OPF_LABEL_MAP.get(
+        label,
+        (PiiEntityType.OTHER, _OTHER_PLACEHOLDER),
+    )
+    try:
+        start = int(getattr(span, "start"))
+        end = int(getattr(span, "end"))
+    except (TypeError, ValueError):
+        return None
+    if end <= start:
+        return None
+    raw_value = str(getattr(span, "text", ""))
+    return _Candidate(
+        start=start,
+        end=end,
+        entity_type=entity_type,
+        placeholder=placeholder,
+        raw_value=raw_value,
+        confidence=None,
+    )
+
+
+def _deduplicate_candidates(candidates: tuple[_Candidate, ...]) -> tuple[_Candidate, ...]:
+    selected: list[_Candidate] = []
+    for candidate in sorted(candidates, key=lambda item: item.start):
+        _add_candidate(selected, candidate)
+    return tuple(selected)
+
+
+@lru_cache(maxsize=4)
+def _get_opf_redactor(checkpoint: str | None, device: str) -> Any:
+    try:
+        from opf import OPF
+    except ImportError as exc:
+        raise RuntimeError(
+            "OpenAI Privacy Filter backend requires the optional `opf` package. "
+            "Install it from https://github.com/openai/privacy-filter and retry."
+        ) from exc
+
+    kwargs: dict[str, Any] = {
+        "device": device,
+        "output_mode": "typed",
+        "output_text_only": False,
+    }
+    if checkpoint:
+        kwargs["model"] = checkpoint
+    return OPF(**kwargs)
+
+
+__all__ = [
+    "ANONYMIZATION_BACKEND_ENV_VAR",
+    "DETERMINISTIC_ANONYMIZATION_BACKEND",
+    "OPF_ANONYMIZATION_BACKEND",
+    "OPF_CHECKPOINT_ENV_VAR",
+    "OPF_DEVICE_ENV_VAR",
+    "SUPPORTED_ANONYMIZATION_BACKENDS",
+    "anonymize_text",
+    "anonymize_transcript",
+]

@@ -12,6 +12,7 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+.external/
 
 # Local data and sensitive call records
 data/raw/

@@ -1,3 +1,8 @@
+from types import SimpleNamespace
+
+import pytest
+
+import calleval_ai.anonymization as anonymization
 from calleval_ai.anonymization import anonymize_text, anonymize_transcript
 from calleval_ai.domain import PiiEntityType, SpeakerRole, Transcript, TranscriptTurn
 
@@ -15,6 +20,126 @@ def test_anonymize_text_masks_phone_email_and_repeated_values() -> None:
     assert all(entity.raw_value for entity in entities)
     assert sum(1 for entity in entities if entity.entity_type == PiiEntityType.PHONE) == 2
     assert sum(1 for entity in entities if entity.entity_type == PiiEntityType.EMAIL) == 1
+
+
+def test_anonymize_text_can_use_openai_privacy_filter_backend(monkeypatch) -> None:
+    class FakeRedactor:
+        def redact(self, text: str):
+            assert text == "Клиент Иван, телефон +7 999 123-45-67."
+            return SimpleNamespace(
+                text=text,
+                detected_spans=(
+                    SimpleNamespace(
+                        label="private_person",
+                        start=7,
+                        end=11,
+                        text="Иван",
+                    ),
+                    SimpleNamespace(
+                        label="private_phone",
+                        start=21,
+                        end=37,
+                        text="+7 999 123-45-67",
+                    ),
+                ),
+            )
+
+    monkeypatch.setattr(
+        anonymization,
+        "_get_opf_redactor",
+        lambda checkpoint, device: FakeRedactor(),
+    )
+
+    anonymized, entities = anonymize_text(
+        "Клиент Иван, телефон +7 999 123-45-67.",
+        backend="opf",
+    )
+
+    assert anonymized == "Клиент [NAME], телефон [PHONE]."
+    assert [entity.entity_type for entity in entities] == [
+        PiiEntityType.NAME,
+        PiiEntityType.PHONE,
+    ]
+    assert [entity.placeholder for entity in entities] == ["[NAME]", "[PHONE]"]
+
+
+def test_anonymize_text_can_select_opf_backend_from_environment(monkeypatch) -> None:
+    class FakeRedactor:
+        def redact(self, text: str):
+            assert text == "Email ivan@example.com."
+            return SimpleNamespace(
+                text=text,
+                detected_spans=(
+                    SimpleNamespace(
+                        label="private_email",
+                        start=6,
+                        end=22,
+                        text="ivan@example.com",
+                    ),
+                ),
+            )
+
+    monkeypatch.setenv(
+        anonymization.ANONYMIZATION_BACKEND_ENV_VAR,
+        anonymization.OPF_ANONYMIZATION_BACKEND,
+    )
+    monkeypatch.setattr(
+        anonymization,
+        "_get_opf_redactor",
+        lambda checkpoint, device: FakeRedactor(),
+    )
+
+    anonymized, entities = anonymize_text("Email ivan@example.com.")
+
+    assert anonymized == "Email [EMAIL]."
+    assert len(entities) == 1
+    assert entities[0].entity_type == PiiEntityType.EMAIL
+    assert entities[0].placeholder == "[EMAIL]"
+
+
+def test_anonymize_text_applies_opf_offsets_to_original_text(monkeypatch) -> None:
+    class FakeRedactor:
+        def redact(self, text: str):
+            assert text == "Клиент Иван, телефон +7 999 123-45-67."
+            return SimpleNamespace(
+                text="OPF normalized output that must not be used for offsets.",
+                detected_spans=(
+                    SimpleNamespace(
+                        label="private_person",
+                        start=7,
+                        end=11,
+                        text="Иван",
+                    ),
+                    SimpleNamespace(
+                        label="private_phone",
+                        start=21,
+                        end=37,
+                        text="+7 999 123-45-67",
+                    ),
+                ),
+            )
+
+    monkeypatch.setattr(
+        anonymization,
+        "_get_opf_redactor",
+        lambda checkpoint, device: FakeRedactor(),
+    )
+
+    anonymized, entities = anonymize_text(
+        "Клиент Иван, телефон +7 999 123-45-67.",
+        backend="opf",
+    )
+
+    assert anonymized == "Клиент [NAME], телефон [PHONE]."
+    assert [entity.raw_value for entity in entities] == [
+        "Иван",
+        "+7 999 123-45-67",
+    ]
+
+
+def test_anonymize_text_rejects_unknown_backend() -> None:
+    with pytest.raises(ValueError, match="Unsupported anonymization backend"):
+        anonymize_text("Здравствуйте.", backend="unknown")
 
 
 def test_anonymize_text_masks_contextual_name_order_and_address() -> None:
