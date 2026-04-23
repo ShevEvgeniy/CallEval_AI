@@ -13,6 +13,7 @@
 - Add tests for evaluation scoring.
 - Add anonymization module.
 - Add structured report format.
+- Add `node/dev-packaging-cleanup` later to simplify editable install flow, reduce or remove explicit `wheel` bootstrap, and revisit the need for `--no-build-isolation`.
 
 ## AI
 

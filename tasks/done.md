@@ -65,3 +65,7 @@
 - Added a committed synthetic text-only anonymization evaluation sample set and a deterministic comparison/report path for deterministic vs optional OPF output review.
 - Added anonymization evaluation tests and documented deterministic-only and local OPF comparison commands.
 - Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.
+- Accepted `node/dev-packaging`.
+- Added minimal package metadata, editable install support, README/dev setup instructions, and a lightweight dev dependency flow for the existing `src/` layout.
+- Confirmed local module commands run without manual `PYTHONPATH=src` after editable install.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.

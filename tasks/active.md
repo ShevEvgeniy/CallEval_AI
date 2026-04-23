@@ -14,17 +14,17 @@ Status: active
 
 Goal: use Giper2 as the reference project for CallEval AI, but rebuild the core with stricter architecture and a text-first MVP.
 
-Next recommended Node: `node/dev-packaging`.
+Next recommended Node: `node/result-history-export`.
 
-## Node Task: dev-packaging
+## Node Task: result-history-export
 
 Status: ready to delegate
 
 Prompt file:
-- `C:\CallEval_AI\tasks\node_dev_packaging.md`
+- `C:\CallEval_AI\tasks\node_result_history_export.md`
 
 Chat name:
-- `Node - Dev Packaging`
+- `Node - Result History Export`
 
 Branch:
-- `codex/node-dev-packaging`
+- `codex/node-result-history-export`
