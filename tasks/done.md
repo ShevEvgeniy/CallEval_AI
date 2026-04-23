@@ -69,3 +69,7 @@
 - Added minimal package metadata, editable install support, README/dev setup instructions, and a lightweight dev dependency flow for the existing `src/` layout.
 - Confirmed local module commands run without manual `PYTHONPATH=src` after editable install.
 - Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.
+- Accepted `node/result-history-export`.
+- Added a narrow local file-based export helper for completed evaluation results with deterministic bundle layout under `data/exports/`.
+- Added result-history tests and documentation for UTF-8-safe JSON/text export, collision handling, and overwrite behavior.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `115 passed`.

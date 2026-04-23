@@ -14,6 +14,7 @@
 - Add anonymization module.
 - Add structured report format.
 - Add `node/dev-packaging-cleanup` later to simplify editable install flow, reduce or remove explicit `wheel` bootstrap, and revisit the need for `--no-build-isolation`.
+- Add a follow-up for `result-history-export` to improve non-ASCII `call_id` slug policy so fully Cyrillic ids do not collapse to the generic `call` token.
 
 ## AI
 

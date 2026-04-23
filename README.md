@@ -50,3 +50,9 @@ Example module commands after editable install:
 ```
 
 See [docs/dev_setup.md](docs/dev_setup.md) for the minimal local setup and verification flow.
+
+## Local Result History
+
+Completed evaluation results can be exported to deterministic local bundles under `data/exports/` with the `calleval_ai.result_history` helper.
+
+See [docs/result_history.md](docs/result_history.md) for the export layout and usage example.
