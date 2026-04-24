@@ -14,17 +14,17 @@ Status: active
 
 Goal: use Giper2 as the reference project for CallEval AI, but rebuild the core with stricter architecture and a text-first MVP.
 
-Next recommended Node: `node/result-history-api-ui-trigger`.
+Next recommended Node: `node/github-push-prep`.
 
-## Node Task: result-history-api-ui-trigger
+## Node Task: github-push-prep
 
 Status: ready to delegate
 
 Prompt file:
-- `C:\CallEval_AI\tasks\node_result_history_api_ui_trigger.md`
+- not prepared yet
 
 Chat name:
-- `Node - Result History API UI Trigger`
+- `Node - GitHub Push Prep`
 
 Branch:
-- `codex/node-result-history-api-ui-trigger`
+- `codex/node-github-push-prep`

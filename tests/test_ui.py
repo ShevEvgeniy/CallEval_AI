@@ -38,6 +38,7 @@ def test_ui_page_renders_submission_forms() -> None:
     assert 'action="/evaluate-text"' in body
     assert "Аудио по локальному пути" in body
     assert 'action="/evaluate-audio"' in body
+    assert 'name="export_result_history"' in body
     assert "sidecar" in body
     assert "vosk" in body
 
@@ -113,3 +114,68 @@ def test_ui_displays_api_errors() -> None:
     assert status == "400 Bad Request"
     assert "Ошибка" in body
     assert "Each transcript line must use" in body
+
+
+def test_ui_text_submission_surfaces_result_history_export_metadata(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    def fake_export_result_bundle(**kwargs):  # type: ignore[no-untyped-def]
+        from calleval_ai.result_history import ResultExportPaths
+
+        bundle_dir = tmp_path / "ui-export"
+        return ResultExportPaths(
+            bundle_dir=bundle_dir,
+            manifest_path=bundle_dir / "manifest.json",
+            anonymized_transcript_path=bundle_dir / "anonymized_transcript.txt",
+            evaluation_result_path=bundle_dir / "evaluation_result.json",
+            report_summary_path=bundle_dir / "report_summary.json",
+            manager_report_path=bundle_dir / "manager_report.md",
+        )
+
+    monkeypatch.setattr("calleval_ai.api.export_result_bundle", fake_export_result_bundle)
+
+    status, body = _request(
+        "POST",
+        "/evaluate-text",
+        {
+            "call_id": "ui-export-1",
+            "transcript_text": "\n".join(
+                (
+                    "Оператор: Здравствуйте, меня зовут Анна.",
+                    "Клиент: Мой номер +7 999 123-45-67, хочу уточнить сроки поставки.",
+                )
+            ),
+            "export_result_history": "1",
+        },
+    )
+
+    assert status == "200 OK"
+    assert "Экспорт result history" in body
+    assert str(tmp_path / "ui-export") in body
+
+
+def test_ui_text_submission_shows_export_failure_without_losing_result(monkeypatch) -> None:
+    def fake_export_result_bundle(**kwargs):  # type: ignore[no-untyped-def]
+        raise OSError("disk is full")
+
+    monkeypatch.setattr("calleval_ai.api.export_result_bundle", fake_export_result_bundle)
+
+    status, body = _request(
+        "POST",
+        "/evaluate-text",
+        {
+            "call_id": "ui-export-fail",
+            "transcript_text": "\n".join(
+                (
+                    "Оператор: Здравствуйте, меня зовут Анна.",
+                    "Клиент: Мой номер +7 999 123-45-67, хочу уточнить сроки поставки.",
+                )
+            ),
+            "export_result_history": "1",
+        },
+    )
+
+    assert status == "200 OK"
+    assert "ui-export-fail" in body
+    assert "disk is full" in body

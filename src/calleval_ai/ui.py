@@ -69,6 +69,7 @@ def _handle_text_submission(
         "language": SUPPORTED_LANGUAGE,
         "transcript_text": _form_value(form, "transcript_text"),
         "source": "local-ui-text",
+        "export_result_history": _form_checkbox(form, "export_result_history"),
     }
     return _render_pipeline_result(start_response, payload, evaluate_text_payload)
 
@@ -84,6 +85,7 @@ def _handle_audio_submission(
         "call_id": _form_value(form, "audio_call_id"),
         "transcription_provider": _form_value(form, "transcription_provider")
         or DEFAULT_TRANSCRIPTION_PROVIDER,
+        "export_result_history": _form_checkbox(form, "export_result_history"),
     }
     vosk_model_path = _form_value(form, "transcription_model_path")
     if vosk_model_path:
@@ -185,6 +187,17 @@ def _render_page(
       margin: 12px 0 6px;
       font-weight: 700;
     }}
+    .checkbox {{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      font-weight: 600;
+    }}
+    .checkbox input {{
+      width: auto;
+      margin: 0;
+    }}
     input, select, textarea {{
       width: 100%;
       border: 1px solid var(--border);
@@ -214,6 +227,10 @@ def _render_page(
     .error {{
       background: var(--error-bg);
       border-color: var(--error-border);
+    }}
+    .info {{
+      background: #f2fbf7;
+      border-color: #7cc9a5;
     }}
     .result {{
       margin-top: 18px;
@@ -270,6 +287,11 @@ def _render_page(
 Клиент: Желательно завтра утром.
 Оператор: Я отправлю подтверждение сегодня. Спасибо за звонок, до свидания.</textarea>
 
+          <label class="checkbox" for="export_result_history_text">
+            <input id="export_result_history_text" name="export_result_history" type="checkbox" value="1">
+            <span>Экспортировать в history bundle</span>
+          </label>
+
           <button type="submit">Оценить расшифровку</button>
         </form>
       </section>
@@ -288,6 +310,11 @@ def _render_page(
 
           <label for="transcription_model_path">Путь к модели Vosk</label>
           <input id="transcription_model_path" name="transcription_model_path" placeholder="Заполняется только для vosk">
+
+          <label class="checkbox" for="export_result_history_audio">
+            <input id="export_result_history_audio" name="export_result_history" type="checkbox" value="1">
+            <span>Экспортировать в history bundle</span>
+          </label>
 
           <button type="submit">Оценить аудио</button>
         </form>
@@ -308,6 +335,7 @@ def _render_result(result: dict[str, Any]) -> str:
     anonymized_text = result.get("anonymized_transcript", {}).get("text", "")
     rendered_report = result.get("rendered_manager_report", "")
     entity_summary = _summarize_entities(entities)
+    export_html = _render_export_result(result.get("result_history_export"))
 
     return f"""<section class="result">
   <h2>Результат оценки</h2>
@@ -331,6 +359,8 @@ def _render_result(result: dict[str, Any]) -> str:
     <h3>Отчет для руководителя</h3>
     <pre>{_escape(rendered_report)}</pre>
   </div>
+
+  {export_html}
 </section>"""
 
 
@@ -348,6 +378,10 @@ def _read_form_body(environ: WSGIEnvironment) -> dict[str, list[str]]:
 def _form_value(form: dict[str, list[str]], key: str) -> str:
     values = form.get(key, [""])
     return values[0].strip() if values else ""
+
+
+def _form_checkbox(form: dict[str, list[str]], key: str) -> bool:
+    return bool(form.get(key))
 
 
 def _html_response(
@@ -382,6 +416,31 @@ def _score_text(evaluation: dict[str, Any]) -> str:
     maximum = evaluation.get("max_score", "")
     percentage = evaluation.get("percentage", "")
     return f"{total}/{maximum} ({percentage}%)"
+
+
+def _render_export_result(export_result: Any) -> str:
+    if not isinstance(export_result, dict) or not export_result.get("requested"):
+        return ""
+
+    if export_result.get("succeeded"):
+        export_body = "\n".join(
+            [
+                f"bundle_dir: {export_result.get('bundle_dir', '')}",
+                f"manifest_path: {export_result.get('manifest_path', '')}",
+                f"manager_report_path: {export_result.get('manager_report_path', '')}",
+            ]
+        )
+        css_class = "notice info"
+        title = "Экспорт result history"
+    else:
+        export_body = export_result.get("error", "Неизвестная ошибка экспорта.")
+        css_class = "notice error"
+        title = "Экспорт result history не удался"
+
+    return f"""<section class="{css_class}">
+  <h3>{_escape(title)}</h3>
+  <pre>{_escape(export_body)}</pre>
+</section>"""
 
 
 def _escape(value: Any) -> str:

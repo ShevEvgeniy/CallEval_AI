@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from calleval_ai.api import app
+from calleval_ai.result_history import ResultExportPaths
 
 
 def _request(method: str, path: str, payload: dict | None = None) -> tuple[str, dict]:
@@ -77,6 +78,113 @@ def test_evaluate_text_returns_structured_pipeline_output() -> None:
     assert payload["report_summary"]["call_id"] == "call-api-1"
     assert "short_summary" in payload["report_summary"]
     assert "call-api-1" in payload["rendered_manager_report"]
+    assert payload["result_history_export"] == {"requested": False, "succeeded": False}
+
+
+def test_evaluate_text_explicitly_triggers_result_history_export(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    captured: dict[str, object] = {}
+    export_paths = ResultExportPaths(
+        bundle_dir=tmp_path / "bundle",
+        manifest_path=tmp_path / "bundle" / "manifest.json",
+        anonymized_transcript_path=tmp_path / "bundle" / "anonymized_transcript.txt",
+        evaluation_result_path=tmp_path / "bundle" / "evaluation_result.json",
+        report_summary_path=tmp_path / "bundle" / "report_summary.json",
+        manager_report_path=tmp_path / "bundle" / "manager_report.md",
+    )
+
+    def fake_export_result_bundle(**kwargs):  # type: ignore[no-untyped-def]
+        captured.update(kwargs)
+        return export_paths
+
+    monkeypatch.setattr("calleval_ai.api.export_result_bundle", fake_export_result_bundle)
+
+    status, payload = _request(
+        "POST",
+        "/evaluate-text",
+        {
+            "call_id": "call-api-export",
+            "language": "ru",
+            "transcript_text": "\n".join(
+                (
+                    "Оператор: Здравствуйте, меня зовут Анна.",
+                    "Клиент: Мой номер +7 999 123-45-67, хочу уточнить сроки поставки.",
+                )
+            ),
+            "export_result_history": True,
+            "result_history_export_root": str(tmp_path),
+        },
+    )
+
+    assert status == "200 OK"
+    assert captured["export_root"] == tmp_path
+    assert payload["result_history_export"] == {
+        "requested": True,
+        "succeeded": True,
+        "bundle_dir": str(export_paths.bundle_dir),
+        "manifest_path": str(export_paths.manifest_path),
+        "anonymized_transcript_path": str(export_paths.anonymized_transcript_path),
+        "evaluation_result_path": str(export_paths.evaluation_result_path),
+        "report_summary_path": str(export_paths.report_summary_path),
+        "manager_report_path": str(export_paths.manager_report_path),
+    }
+
+
+def test_evaluate_text_keeps_successful_result_when_export_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_export_result_bundle(**kwargs):  # type: ignore[no-untyped-def]
+        raise OSError("disk is full")
+
+    monkeypatch.setattr("calleval_ai.api.export_result_bundle", fake_export_result_bundle)
+
+    status, payload = _request(
+        "POST",
+        "/evaluate-text",
+        {
+            "call_id": "call-api-export-fail",
+            "language": "ru",
+            "transcript_text": "\n".join(
+                (
+                    "Оператор: Здравствуйте, меня зовут Анна.",
+                    "Клиент: Мой номер +7 999 123-45-67, хочу уточнить сроки поставки.",
+                )
+            ),
+            "export_result_history": True,
+        },
+    )
+
+    assert status == "200 OK"
+    assert payload["evaluation_result"]["call_id"] == "call-api-export-fail"
+    assert payload["report_summary"]["call_id"] == "call-api-export-fail"
+    assert payload["result_history_export"] == {
+        "requested": True,
+        "succeeded": False,
+        "error": "disk is full",
+    }
+
+
+def test_evaluate_text_rejects_non_boolean_export_result_history() -> None:
+    status, payload = _request(
+        "POST",
+        "/evaluate-text",
+        {
+            "call_id": "call-api-export-invalid",
+            "language": "ru",
+            "transcript_text": "\n".join(
+                (
+                    "Оператор: Здравствуйте, меня зовут Анна.",
+                    "Клиент: Хочу уточнить сроки поставки.",
+                )
+            ),
+            "export_result_history": "true",
+        },
+    )
+
+    assert status == "400 Bad Request"
+    assert payload["error"] == "Field 'export_result_history' must be a boolean when provided."
 
 
 def test_evaluate_text_accepts_russian_speaker_aliases() -> None:

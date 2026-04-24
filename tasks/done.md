@@ -73,3 +73,7 @@
 - Added a narrow local file-based export helper for completed evaluation results with deterministic bundle layout under `data/exports/`.
 - Added result-history tests and documentation for UTF-8-safe JSON/text export, collision handling, and overwrite behavior.
 - Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `115 passed`.
+- Accepted `node/result-history-api-ui-trigger` with a Master integration fix.
+- Added an opt-in API/UI trigger for local result-history export while keeping export disabled by default.
+- Added export metadata to successful API responses and UI result rendering, while keeping evaluation success intact if export fails after evaluation.
+- Added a Master integration test for rejecting non-boolean `export_result_history` and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `120 passed`.
