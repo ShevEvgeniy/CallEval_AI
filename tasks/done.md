@@ -20,3 +20,60 @@
 - Accepted `node/report-fixtures`.
 - Added reusable synthetic Russian report fixtures and golden Markdown outputs for strong, weak, and critical manager-report scenarios.
 - Added fixture-based report tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/anonymization`.
+- Added a deterministic Russian anonymization layer for transcript text and transcript turns with structured `PiiEntity` outputs.
+- Added anonymization tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/api`.
+- Added a minimal API boundary for the accepted text-first pipeline with health and transcript-evaluation endpoints.
+- Added API tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/audio-ingestion`.
+- Added a minimal audio-ingestion boundary and transcript-production contract for future ASR integration.
+- Added audio-ingestion tests and confirmed the current suite passes in the local `.venv` with `pytest`.
+- Accepted `node/transcription` with a Master integration fix.
+- Added a concrete deterministic transcription layer based on sidecar transcript files and integrated it with the existing `Transcript` pipeline.
+- Corrected `tests/test_transcription.py` in the Master branch to use normal UTF-8 Russian text and confirmed `.venv\Scripts\python.exe -m pytest tests\test_transcription.py` passes.
+- Accepted `node/api-audio-submission` with a Master integration fix.
+- Added a minimal audio evaluation API path that reuses the accepted audio ingestion and sidecar transcription flow through `POST /evaluate-audio`.
+- Corrected Russian speaker aliases and API tests in the Master branch to use normal UTF-8 Cyrillic text and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py` passes.
+- Accepted `node/real-asr-transcription` with a Master integration fix.
+- Added a real offline ASR path through Vosk while preserving the accepted sidecar transcription fallback and the existing `Transcript` pipeline boundary.
+- Corrected Cyrillic regressions in `api.py`, `tests/test_api.py`, and `tests/test_transcription.py` in the Master branch and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py tests\test_transcription.py` passes.
+- Accepted `node/asr-quality-improvement` with a Master integration fix.
+- Added deterministic Vosk ASR cleanup, word timing/confidence extraction, overlap trimming, and simple turn segmentation while preserving the accepted transcription boundary.
+- Corrected Cyrillic regressions in API and transcription tests in the Master branch and confirmed `.venv\Scripts\python.exe -m pytest tests\test_api.py tests\test_transcription.py` passes with `27 passed`.
+- Accepted `node/ui-transcript-audio-submission` with a Master integration fix.
+- Added a local dependency-light WSGI UI for transcript text and local audio-path submission.
+- The UI reuses the accepted API pipeline, supports sidecar/Vosk provider selection, and displays anonymized transcript, detected entities, score summary, and manager report.
+- Corrected Russian speaker aliases in `api.py` and confirmed UI/API/transcription tests pass with `.venv\Scripts\python.exe -m pytest tests\test_ui.py tests\test_api.py tests\test_transcription.py` (`31 passed`).
+- Accepted `node/e2e-manual-validation` with a Master integration fix.
+- Added a repeatable E2E manual validation runbook for local UI, direct API, sidecar `/evaluate-audio`, and real Vosk `/evaluate-audio`.
+- Added `.gitignore` protections for local manual validation artifacts, Vosk model folders, and local zip downloads.
+- Confirmed the full suite passes with `.venv\Scripts\python.exe -m pytest tests` (`81 passed` at acceptance time).
+- Accepted `node/asr-quality-sample-set`.
+- Added deterministic ASR quality helpers for Russian transcript normalization, character error rate, word error rate, and manifest metadata validation.
+- Added duplicate `sample_id` rejection for ASR quality sample manifests.
+- Added ASR quality tests using synthetic Russian text only and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `90 passed`.
+- Accepted `node/asr-quality-report-cli`.
+- Added a deterministic ASR quality report CLI and structured report helper for approved manifest-based text samples.
+- Added a committed synthetic Russian text sample set with expected and recognized transcripts, without audio/model/private data.
+- Added ASR quality report tests and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `99 passed`.
+- Accepted `node/anonymization-opf-experiment`.
+- Added an optional OPF anonymization backend behind explicit backend selection and environment variables while keeping deterministic anonymization as the default.
+- Added fake OPF tests, checkpoint documentation, and local clone/model protection in `.gitignore`.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `101 passed`.
+- Accepted `node/opf-quality-evaluation`.
+- Added a committed synthetic text-only anonymization evaluation sample set and a deterministic comparison/report path for deterministic vs optional OPF output review.
+- Added anonymization evaluation tests and documented deterministic-only and local OPF comparison commands.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.
+- Accepted `node/dev-packaging`.
+- Added minimal package metadata, editable install support, README/dev setup instructions, and a lightweight dev dependency flow for the existing `src/` layout.
+- Confirmed local module commands run without manual `PYTHONPATH=src` after editable install.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `109 passed`.
+- Accepted `node/result-history-export`.
+- Added a narrow local file-based export helper for completed evaluation results with deterministic bundle layout under `data/exports/`.
+- Added result-history tests and documentation for UTF-8-safe JSON/text export, collision handling, and overwrite behavior.
+- Confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `115 passed`.
+- Accepted `node/result-history-api-ui-trigger` with a Master integration fix.
+- Added an opt-in API/UI trigger for local result-history export while keeping export disabled by default.
+- Added export metadata to successful API responses and UI result rendering, while keeping evaluation success intact if export fails after evaluation.
+- Added a Master integration test for rejecting non-boolean `export_result_history` and confirmed `.venv\Scripts\python.exe -m pytest tests` passes with `120 passed`.

@@ -14,4 +14,17 @@ Status: active
 
 Goal: use Giper2 as the reference project for CallEval AI, but rebuild the core with stricter architecture and a text-first MVP.
 
-Next recommended Node: `node/anonymization`.
+Next recommended Node: `node/github-push-prep`.
+
+## Node Task: github-push-prep
+
+Status: ready to delegate
+
+Prompt file:
+- not prepared yet
+
+Chat name:
+- `Node - GitHub Push Prep`
+
+Branch:
+- `codex/node-github-push-prep`

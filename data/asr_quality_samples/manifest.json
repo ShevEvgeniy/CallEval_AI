@@ -1,0 +1,28 @@
+{
+  "samples": [
+    {
+      "sample_id": "ru-synth-001",
+      "audio_path": "audio/ru-synth-001.wav",
+      "expected_transcript_path": "expected/ru-synth-001.txt",
+      "recognized_transcript_path": "recognized/ru-synth-001.txt",
+      "language": "ru",
+      "provider": "synthetic-sidecar",
+      "model_path": null,
+      "consent_safety_note": "Синтетический учебный диалог без персональных данных и без реального аудио.",
+      "quality_notes": "Короткая фраза о доставке, используется для проверки точного совпадения.",
+      "sample_file_committed": false
+    },
+    {
+      "sample_id": "ru-synth-002",
+      "audio_path": "audio/ru-synth-002.wav",
+      "expected_transcript_path": "expected/ru-synth-002.txt",
+      "recognized_transcript_path": "recognized/ru-synth-002.txt",
+      "language": "ru",
+      "provider": "synthetic-sidecar",
+      "model_path": null,
+      "consent_safety_note": "Синтетический учебный диалог без персональных данных и без реального аудио.",
+      "quality_notes": "Фраза с одной ожидаемой словарной ошибкой в распознанном тексте.",
+      "sample_file_committed": false
+    }
+  ]
+}

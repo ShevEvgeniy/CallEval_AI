@@ -26,15 +26,33 @@ Build a minimal pipeline:
 
 ## Dev Environment
 
-For local test runs, create a virtual environment and install the development dependencies:
+For local development, create a virtual environment and install the project in editable mode:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pip install wheel
+.venv\Scripts\python.exe -m pip install --no-build-isolation -r requirements-dev.txt
 ```
+
+This installs the package from `src/` and the current development dependency set, so local module commands no longer need `PYTHONPATH=src`.
 
 Run the test suite with:
 
 ```powershell
 .venv\Scripts\python.exe -m pytest tests
 ```
+
+Example module commands after editable install:
+
+```powershell
+.venv\Scripts\python.exe -m calleval_ai.asr_quality_report --help
+.venv\Scripts\python.exe -m calleval_ai.anonymization_eval --help
+```
+
+See [docs/dev_setup.md](docs/dev_setup.md) for the minimal local setup and verification flow.
+
+## Local Result History
+
+Completed evaluation results can be exported to deterministic local bundles under `data/exports/` with the `calleval_ai.result_history` helper.
+
+See [docs/result_history.md](docs/result_history.md) for the export layout and usage example.
